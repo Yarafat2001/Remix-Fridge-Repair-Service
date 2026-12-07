@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parvez Refrigeration — Full UI Blueprint, User Manual, SRS &amp; BRD</title>
+  <style>
+    :root {
+      --cobalt: #1E5BB8;
+      --teal: #0F766E;
+      --emerald: #059669;
+      --amber: #D97706;
+      --crimson: #B91C1C;
+      --ink: #0F172A;
+      --muted: #475569;
+      --bg: #F8FAFC;
+      --border: #CBD5E1;
+      --dark-bg: #0A1424;
+      --dark-card: #112036;
+      --invoice-paper: #FAF7EF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", Arial, sans-serif;
+      color: var(--ink);
+      background: #FFFFFF;
+      margin: 0;
+      padding: 0;
+      line-height: 1.55;
+      font-size: 13.5px;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--dark-bg);
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--cobalt);
+    }
+    .toolbar button {
+      background: var(--cobalt);
+      color: #fff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 32px;
+    }
+    .cover {
+      background: linear-gradient(135deg, #0A1424 0%, #15345E 100%);
+      color: #FFFFFF;
+      padding: 40px 36px;
+      border-radius: 16px;
+      margin-bottom: 28px;
+    }
+    .cover .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #BAE6FD;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .cover h1 { margin: 0 0 8px; font-size: 28px; }
+    .cover p { margin: 4px 0; color: #CBD5E1; font-size: 14px; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .meta-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+    }
+    h2.part-title {
+      color: var(--cobalt);
+      border-bottom: 2px solid var(--cobalt);
+      padding-bottom: 6px;
+      margin-top: 34px;
+      page-break-after: avoid;
+    }
+    h3 {
+      color: #1E293B;
+      margin-top: 22px;
+      page-break-after: avoid;
+    }
+    .screen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(305px, 1fr));
+      gap: 18px;
+      margin: 16px 0 26px;
+    }
+    .phone-card {
+      border: 2px solid #1E293B;
+      border-radius: 22px;
+      background: #F1F5F9;
+      overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+    .phone-card.dark {
+      background: var(--dark-bg);
+      color: #F8FAFC;
+    }
+    .phone-card.invoice {
+      background: var(--invoice-paper);
+      border-color: #B45309;
+    }
+    .phone-status {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+    .phone-body {
+      padding: 12px 14px;
+      font-size: 12px;
+    }
+    .ui-box {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+    .phone-card.dark .ui-box {
+      background: var(--dark-card);
+      border-color: #334155;
+      color: #F8FAFC;
+    }
+    .ui-btn {
+      display: inline-block;
+      background: var(--cobalt);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 11px;
+      margin: 2px 3px 2px 0;
+    }
+    .ui-btn.green { background: var(--emerald); }
+    .ui-btn.teal { background: var(--teal); }
+    .ui-btn.red { background: var(--crimson); }
+    .ui-btn.outline {
+      background: transparent;
+      color: var(--cobalt);
+      border: 1px solid var(--cobalt);
+    }
+    .ui-pill {
+      display: inline-block;
+      background: #DBEAFE;
+      color: #1E40AF;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      margin: 2px 2px 0 0;
+    }
+    .ui-pill.warn { background: #FEF3C7; color: #92400E; }
+    .ui-pill.ok { background: #D1FAE5; color: #065F46; }
+    .nav-bar-preview {
+      border-top: 1px solid var(--border);
+      background: #FFFFFF;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-around;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .nav-bar-preview .active { color: var(--cobalt); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 20px;
+      font-size: 12.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #EFF6FF;
+      color: #1E3A8A;
+      font-weight: 700;
+    }
+    .callout {
+      background: #F0F9FF;
+      border-left: 4px solid var(--cobalt);
+      padding: 12px 14px;
+      border-radius: 6px;
+      margin: 14px 0;
+    }
+    .page-break { page-break-before: always; }
+    @media print {
+      .toolbar { display: none; }
+      .container { padding: 0; max-width: 100%; }
+      body { font-size: 11.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div><strong>Parvez Refrigeration</strong> — Full UI Blueprint, User Manual, SRS &amp; BRD</div>
+    <button onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <div class="container">
+    <section class="cover">
+      <div class="badge">ANDROID JETPACK COMPOSE + FIREBASE FIRESTORE SPECIFICATION</div>
+      <h1>Fridge Repair Service (Parvez Refrigeration)</h1>
+      <p>Complete UI Screen Inventory (10 Screens + Sub-Steps &amp; Modals), Full User Manual, Software Requirements Specification (SRS), and Business Requirements Document (BRD)</p>
+      <div class="meta-grid">
+        <div class="meta-box"><strong>App Name</strong><br/>Fridge Repair Service</div>
+        <div class="meta-box"><strong>Application ID</strong><br/>com.aistudio.fridgerepair.pvrzbx</div>
+        <div class="meta-box"><strong>Workshop Hotline</strong><br/>01754359069 (+8801754359069)</div>
+        <div class="meta-box"><strong>Workshop Hub</strong><br/>Badda Link Road, Gudaraghat, Gulshan, Dhaka - 1212</div>
+      </div>
+    </section>
+
+    <div class="callout">
+      <strong>PDF Export Tip:</strong> Click <strong>Print / Save as PDF</strong> above (or press <code>Ctrl+P</code> / <code>Cmd+P</code>) and choose <strong>Save as PDF</strong> to generate a clean multi-page PDF document with every UI screen, modal, User Manual, SRS, and BRD.
+    </div>
+
+    <h2 class="part-title">Part 1 — Complete Application UI Inventory (Every Screen &amp; Modal)</h2>
+    <p>Every Compose destination, wizard step, role mode, and dialog verified in the codebase is mapped below so zero screens are missed.</p>
+
+    <div class="screen-grid">
+      <!-- Screen 1 -->
+      <div class="phone-card dark">
+        <div class="phone-status"><span>1. WelcomeIntroScreen</span><span>Edge-to-Edge Dark</span></div>
+        <div class="phone-body">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+            <span class="ui-pill">Dhaka Fridge Repair</span>
+            <span class="ui-pill">বাংলা / EN</span>
+          </div>
+          <div class="ui-box" style="text-align:center;">
+            <strong>[img_app_front Hero Illustration]</strong><br/>
+            <strong>Parvez Refrigeration</strong><br/>
+            <span style="color:#93C5FD;">Trusted Fridge Repair at Doorstep</span>
+          </div>
+          <div class="ui-box">
+            ✓ Verified Technician<br/>
+            🧾 Upfront Price Estimate<br/>
+            💵 Pay After Work
+          </div>
+          <span class="ui-btn">Proceed / এগিয়ে যান →</span>
+        </div>
+      </div>
+
+      <!-- Screen 2A -->
+      <div class="phone-card">
+        <div class="phone-status"><span>2A. AuthScreen — Login</span><span>Customer / Provider</span></div>
+        <div class="phone-body">
+          <div class="ui-box">
+            <strong>Role Tabs:</strong> [Customer] | [Service Provider]<br/>
+            • Contact: Email or BD Mobile (01XXXXXXXXX)<br/>
+            • Password / 6-Digit PIN (toggle visibility)<br/>
+            • Provider hint shown on Provider tab<br/>
+            • [ ] Remember Me (default OFF) &nbsp; <u>Forgot Password?</u>
+          </div>
+          <div>
+            <span class="ui-btn">Log In</span>
+            <span class="ui-btn outline">G Sign in with Google</span>
+            <span class="ui-btn green">+ Create Account</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 2B/C/D -->
+      <div class="phone-card">
+        <div class="phone-status"><span>2B–2D. Auth Sub-Screens</span><span>Signup / OTP / Reset</span></div>
+        <div class="phone-body">
+          <div class="ui-box">
+            <strong>2B. Create Account (+):</strong> Full Name, Email/Phone, Password (min 6), Confirm Password, Remember Me (unchecked), Google Sign-Up.
+          </div>
+          <div class="ui-box">
+            <strong>2C. OTP Verification:</strong> Clickable 4-digit OTP preview pill, 4-box digit input, 30s countdown &amp; Resend OTP button.
+          </div>
+          <div class="ui-box">
+            <strong>2D. Reset Password:</strong> Triggered via Forgot Password → OTP → New &amp; Confirm Password → Save &amp; Login.
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 3 -->
+      <div class="phone-card">
+        <div class="phone-status"><span>3. HomeServicesScreen</span><span>Customer Tab 1</span></div>
+        <div class="phone-body">
+          <div class="ui-box">
+            <strong>Header:</strong> Logo, Hello &lt;Name&gt;, Parvez Refrigeration, [বাংলা / EN]<br/>
+            <span class="ui-pill ok">Active Booking Quick Banner → Track Now</span>
+          </div>
+          <div class="ui-box">
+            <strong>Hero Banner:</strong> Pay After Work • [Book Now] • [Google Review]<br/>
+            <strong>Technician Card:</strong> Parvez Hossain (Verified • Service Technician • 8+ yrs • 4.9★) • 01754-359069 • [Call] [WhatsApp] [Book]
+          </div>
+          <div class="ui-box">
+            <strong>Filter Chips:</strong> All | Cooling | Compressor &amp; Gas | Electrical | Door<br/>
+            <strong>8 Multi-Select Cards:</strong> ৳350 – ৳5500, Duration, 1-Week Warranty<br/>
+            <strong>Floating Bar:</strong> Selected Count + Total ৳ + <span class="ui-btn">Proceed →</span>
+          </div>
+        </div>
+        <div class="nav-bar-preview"><span class="active">Services</span><span>Book</span><span>Bookings</span><span>Profile</span></div>
+      </div>
+
+      <!-- Screen 4 Step 1 -->
+      <div class="phone-card">
+        <div class="phone-status"><span>4A. BookingFlow — Step 1</span><span>Fridge &amp; Issue</span></div>
+        <div class="phone-body">
+          <div class="ui-box">Stepper: <strong>[1. Fridge &amp; Issue]</strong> → 2. Map &amp; Time → 3. Confirm</div>
+          <div class="ui-box">
+            <strong>Brand Chips (9):</strong> Walton, Samsung, LG, Singer, Sharp, Hitachi, Whirlpool, Marcel, Other<br/>
+            <strong>Appliance Types (5):</strong> Single Door, Double Door, Side-by-Side, Deep Freezer, Commercial
+          </div>
+          <div class="ui-box">
+            • Multi-select Service Checklist (1–10)<br/>
+            • Issue Notes Input<br/>
+            • <strong>Photo Picker (PickVisualMedia):</strong> Attach / Preview / Remove
+          </div>
+          <span class="ui-btn">Next →</span>
+        </div>
+      </div>
+
+      <!-- Screen 4 Step 2 -->
+      <div class="phone-card">
+        <div class="phone-status"><span>4B. BookingFlow — Step 2</span><span>Map, Area &amp; Slot</span></div>
+        <div class="phone-body">
+          <div class="ui-box">
+            <span class="ui-pill warn">Modal: Enable GPS Dialog (auto when off)</span><br/>
+            <strong>GPS Banner:</strong> Active/Off status + Lat/Lng + [Use Current Location]
+          </div>
+          <div class="ui-box">
+            <strong>Map / Zone Radar:</strong> Tap-to-pin GoogleMap or Zone Coverage Radar<br/>
+            <strong>16 Dhaka Zones + [+ Add Area]:</strong> Custom Area inline card updates Header Chip, Live Card &amp; Banner
+          </div>
+          <div class="ui-box">
+            <strong>Visit Form:</strong> Name, Phone, House/Road Address, Landmark, 3 Date Cards, 4 Time Slots (Morning/Afternoon/Evening/Urgent), Notes
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 4 Step 3 -->
+      <div class="phone-card">
+        <div class="phone-status"><span>4C. BookingFlow — Step 3</span><span>Estimate &amp; Confirm</span></div>
+        <div class="phone-body">
+          <div class="ui-box">
+            • Itemized Selected Services + Total Estimated ৳<br/>
+            • Payment Note: Pay After Work (৳350 checkup waived on repair)<br/>
+            • Verified Summary: Brand, Appliance, Date/Slot, <strong>Selected Area</strong>, Address, GPS, Phone, Notes<br/>
+            • <strong>7-Day Warranty Preview</strong> (Day +1 to Day +7)
+          </div>
+          <div>
+            <span class="ui-btn green">Confirm via WhatsApp</span>
+            <span class="ui-btn">Confirm Booking</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 5 -->
+      <div class="phone-card">
+        <div class="phone-status"><span>5. BookingsScreen</span><span>Customer Tab 3</span></div>
+        <div class="phone-body">
+          <div class="ui-box"><strong>Tabs:</strong> [Active] | [History]</div>
+          <div class="ui-box">
+            <span class="ui-pill warn">Pending / Confirmed / In Progress</span> <strong>৳1000–৳1500</strong><br/>
+            • Service Titles, Brand &amp; Appliance, Schedule<br/>
+            • Invoice ID (PR-XXXXXX) &amp; Warranty Range<br/>
+            • Service Area + Home Address → [Track]
+          </div>
+          <div class="ui-box">
+            <strong>Completed History Cards:</strong> <span class="ui-pill ok">Paid</span> + Google Review Prompt Card (Empty state shows Book Repair CTA)
+          </div>
+        </div>
+        <div class="nav-bar-preview"><span>Services</span><span>Book</span><span class="active">Bookings</span><span>Profile</span></div>
+      </div>
+
+      <!-- Screen 6 -->
+      <div class="phone-card">
+        <div class="phone-status"><span>6. BookingTrackingScreen</span><span>Live Map &amp; Modals</span></div>
+        <div class="phone-body">
+          <div class="ui-box">
+            <strong>Live Map Card:</strong> Customer Pin (Red), Tech Pin (Azure), Route Polyline, ETA (mins), Distance (km), Recenter / Open Route
+          </div>
+          <div class="ui-box">
+            <strong>Tech Card:</strong> Parvez Hossain • 01754359069 • [Call] [WhatsApp] [Confirm Order on WhatsApp]<br/>
+            <strong>5-Step Timeline:</strong> Pending → Confirmed → On The Way → In Progress → Completed
+          </div>
+          <div class="ui-box">
+            <strong>Warranty &amp; Actions:</strong> <span class="ui-btn outline">View Invoice</span> <span class="ui-btn outline">Reschedule</span> <span class="ui-btn red">Cancel</span><br/>
+            <strong>Modals:</strong> 6A Invoice Dialog • 6B Reschedule Dialog • 6C Cancel AlertDialog
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal 6A Invoice -->
+      <div class="phone-card invoice">
+        <div class="phone-status"><span>6A. CustomerInvoiceDialog</span><span>Digital Receipt</span></div>
+        <div class="phone-body">
+          <div class="ui-box" style="background:#FFFDF7;">
+            <strong>Top Row:</strong> Mascot Logo | Google Map Search | -Invoice (PR-XXXXXX)<br/>
+            <strong>Header:</strong> Parvez Refrigeration • Date Box (DD-MM-YYYY)<br/>
+            <strong>To:</strong> Customer Name • Phone • Address + Landmark + Area
+          </div>
+          <div class="ui-box" style="background:#FFFDF7;">
+            • Numbered Services &amp; Charges + Total Bill + Payment Status<br/>
+            • Italic 7-Day Warranty Clause + Red Alert &amp; Expiry Stamp<br/>
+            • Badda Link Road Address • Phone: 01754359069 • bKash / Send Money / নগদ<br/>
+            • Signature: ------ Parvez ------ / Service Technician
+          </div>
+          <span class="ui-btn outline">Share Invoice</span> <span class="ui-btn">Close</span>
+        </div>
+      </div>
+
+      <!-- Screen 7 -->
+      <div class="phone-card">
+        <div class="phone-status"><span>7. ProfileScreen</span><span>Customer Tab 4</span></div>
+        <div class="phone-body">
+          <div class="ui-box"><strong>Header:</strong> Avatar, Customer Name, Email/Phone</div>
+          <div class="ui-box"><strong>Language:</strong> [বাংলা / EN] Toggle Pill</div>
+          <div class="ui-box"><strong>Saved Info Form:</strong> Name, Phone, Default Address + <span class="ui-btn">Save Profile</span></div>
+          <div class="ui-box"><strong>Direct Support:</strong> 01754359069 • Badda Address • [Call] [WhatsApp] • Service Policy</div>
+          <span class="ui-btn red">Sign Out</span>
+        </div>
+        <div class="nav-bar-preview"><span>Services</span><span>Book</span><span>Bookings</span><span class="active">Profile</span></div>
+      </div>
+
+      <!-- Screen 8 -->
+      <div class="phone-card">
+        <div class="phone-status"><span>8. TechnicianDashboardScreen</span><span>Provider Tab 1</span></div>
+        <div class="phone-body">
+          <div class="ui-box">
+            <span class="ui-pill">Verified Provider Portal</span> <strong>Service Dashboard</strong> [বাংলা / EN]<br/>
+            <strong>Stats:</strong> Pending (n) | Active (n) | Completed (n)<br/>
+            <strong>Tabs:</strong> [Pending] | [Active] | [Completed]
+          </div>
+          <div class="ui-box">
+            <strong>Order Card:</strong> StatusPill, ৳, Services, Brand/Type, Customer Name/Phone + [Call] [WhatsApp], Schedule, <strong>Area Chip</strong>, Address, GPS<br/>
+            <span class="ui-btn teal">Open in Google Maps</span> (when Confirmed+)<br/>
+            <span class="ui-btn">Confirm / Next Stage</span> <span class="ui-btn red">Cancel</span>
+          </div>
+        </div>
+        <div class="nav-bar-preview"><span class="active">Orders</span><span>Provider</span></div>
+      </div>
+
+      <!-- Screen 9 -->
+      <div class="phone-card">
+        <div class="phone-status"><span>9. TechnicianOrderDetailScreen</span><span>Provider Detail</span></div>
+        <div class="phone-body">
+          <div class="ui-box"><strong>Map Card:</strong> Dual-pin route or fallback GPS coords</div>
+          <div class="ui-box">
+            <strong>Customer Location:</strong> Highlighted Service Area, Address &amp; Landmark, Lat/Lng, <span class="ui-btn teal">Open in Google Maps</span><br/>
+            <strong>Customer Info:</strong> Name, Phone, [Call] [WhatsApp]
+          </div>
+          <div class="ui-box">
+            <strong>Status Control:</strong> Interactive 5-step timeline + Next Stage CTA + Cancel<br/>
+            <strong>Summary &amp; Receipt:</strong> <span class="ui-btn outline">View Invoice (PR-XXXXXX)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 10 -->
+      <div class="phone-card">
+        <div class="phone-status"><span>10. TechnicianProfileScreen</span><span>2 Account Modes</span></div>
+        <div class="phone-body">
+          <div class="ui-box">
+            <strong>10A. Primary Tech (parvezhj1@gmail.com / 01754359069):</strong><br/>
+            Parvez Photo + Verified Badge + "Service Technician", Workshop Contact &amp; Address Card, Language Toggle, Google Sync Card, <strong>Change 6-Digit PIN Card</strong>, Sign Out.
+          </div>
+          <div class="ui-box">
+            <strong>10B. Custom Provider (Any other Phone/Gmail):</strong><br/>
+            Generic Person Avatar + User's Own Name + "Service Technician" + <strong>Account Details Card</strong> (own contact only; hides Parvez PII &amp; PIN editor), Language Toggle, Sign Out.
+          </div>
+        </div>
+        <div class="nav-bar-preview"><span>Orders</span><span class="active">Provider</span></div>
+      </div>
+    </div>
+
+    <div class="page-break"></div>
+    <h2 class="part-title">Part 2 — Full User Manual (Customer &amp; Service Provider)</h2>
+    <h3>2.1 Customer Quick-Start &amp; Daily Operations</h3>
+    <ol>
+      <li><strong>Language Selection:</strong> Tap <code>বাংলা / EN</code> in the header on Welcome, Auth, Home, or Profile screens to toggle Bengali/English instantly.</li>
+      <li><strong>Registration &amp; Sign-In:</strong> Use Google Sign-In for cloud sync across devices, or tap <code>+</code> to create an account with Name, BD Phone (<code>01XXXXXXXXX</code>) or Email, and 6+ character password verified via 4-digit OTP. Use <em>Forgot Password?</em> to reset via OTP.</li>
+      <li><strong>Service Selection:</strong> Browse all 8 services or filter by Cooling, Compressor &amp; Gas, Electrical, or Door &amp; Maintenance. Tap up to 10 services to see live combined BDT totals, then tap <strong>Proceed</strong>.</li>
+      <li><strong>3-Step Booking Wizard:</strong>
+        <ul>
+          <li><em>Step 1:</em> Select Fridge Brand, Appliance Type, issue services, notes, and optional photo via Android Photo Picker.</li>
+          <li><em>Step 2:</em> Enable GPS when prompted or tap the map; pick from 16 Dhaka/Metro zones or add a custom area via <code>+ Add Area</code>; enter Name, Phone, Address, Landmark, Date, and Time Slot.</li>
+          <li><em>Step 3:</em> Review upfront estimates, 7-day warranty dates, and payment terms (Pay after work). Optionally message via WhatsApp, then tap <strong>Confirm Booking</strong>.</li>
+        </ul>
+      </li>
+      <li><strong>Tracking, Invoice, Reschedule &amp; Cancel:</strong> The digital invoice (<code>PR-XXXXXX</code>) opens immediately and supports image/text sharing. Pending orders can be rescheduled; Pending or Confirmed orders can be cancelled. Completed orders unlock Google Review prompts.</li>
+    </ol>
+
+    <h3>2.2 Service Provider Portal Operations</h3>
+    <ol>
+      <li><strong>Portal Access:</strong> Switch the Login role selector to <strong>Service Provider</strong>. The primary technician signs in via <code>parvezhj1@gmail.com</code> (Google Sign-In for full cloud dispatch queue) or phone + 6-digit PIN (default <code>123456</code>). Other technicians can register custom provider accounts via <code>+</code> or Google Sign-In.</li>
+      <li><strong>Order Management:</strong> Review counts across <em>Pending</em>, <em>Active</em>, and <em>Completed</em> tabs. Each card displays customer contact, call/WhatsApp shortcuts, highlighted Service Area, full address, and GPS coordinates.</li>
+      <li><strong>Status Workflow &amp; Navigation:</strong> Tap <strong>Confirm Order</strong> to unlock <strong>Open in Google Maps</strong> turn-by-turn navigation, then advance orders through <em>Technician On The Way</em> → <em>Repair In Progress</em> → <em>Completed</em>.</li>
+      <li><strong>Profile Isolation &amp; PIN Management:</strong> Custom provider accounts show only their own profile details; the primary workshop account additionally exposes workshop hotline management and 6-digit PIN updates.</li>
+    </ol>
+
+    <div class="page-break"></div>
+    <h2 class="part-title">Part 3 — Software Requirements Specification (SRS)</h2>
+    <h3>3.1 System Scope &amp; Architecture</h3>
+    <ul>
+      <li><strong>Architecture Pattern:</strong> Single-Activity MVVM with Jetpack Compose UI, Navigation Compose (<code>NavHost</code>), StateFlow lifecycle collection, and Repository pattern.</li>
+      <li><strong>Cloud Backend:</strong> Firebase Authentication + Cloud Firestore (<code>/users/{uid}</code>, <code>/users/{uid}/bookings/{bookingId}</code>, <code>collectionGroup("bookings")</code>) + Zero-trust <code>firestore.rules</code>.</li>
+      <li><strong>Local Security &amp; Offline Store:</strong> Preferences DataStore with Android Keystore AES-GCM encryption for remembered credentials, salted SHA-256 hashing for local accounts/PINs, and offline fallback storage.</li>
+    </ul>
+
+    <h3>3.2 Functional Requirements Matrix</h3>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Domain</th><th>Requirement Specification</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>FR-01</td><td>Bilingual UI</td><td>All customer and provider screens shall render dynamically in Bengali (BN) or English (EN) via <code>AppStrings</code>.</td></tr>
+        <tr><td>FR-02</td><td>Role Auth</td><td>Support Customer &amp; Service Provider login, sign-up (<code>+</code>), 4-digit OTP verification, password reset, and Google Sign-In via Jetpack Credential Manager.</td></tr>
+        <tr><td>FR-03</td><td>Provider Google Mode</td><td>Provider Google sign-in shall clear local OTP state before setting <code>googleProviderMode=true</code> so routing reliably opens <code>TechnicianAppShell</code>.</td></tr>
+        <tr><td>FR-04</td><td>Service Catalog</td><td>Provide 8 services across 5 categories with BDT min/max pricing, durations, and 7-day warranty metadata; allow selecting 1–10 items.</td></tr>
+        <tr><td>FR-05</td><td>Booking Step 1</td><td>Capture FridgeBrand (9 values), ApplianceType (5 values), service IDs, notes, and optional image via <code>PickVisualMedia</code> (zero storage permission).</td></tr>
+        <tr><td>FR-06</td><td>GPS &amp; Zones</td><td>Auto-prompt GPS enablement when off, acquire live coordinates via <code>FusedLocationProviderClient</code>, reverse-geocode address, and support 16 preset Dhaka zones + custom area creation/deletion.</td></tr>
+        <tr><td>FR-07</td><td>Area Visibility</td><td>Selected preset or custom area shall persist in <code>serviceArea</code> and display consistently across Step 2, Step 3, Bookings, Tracking, Reschedule, Invoice, and Provider views.</td></tr>
+        <tr><td>FR-08</td><td>Invoice &amp; Warranty</td><td>Generate deterministic invoice numbers (<code>PR-XXXXXX</code>), compute 7-day warranty (<code>preferredDate + 1</code> to <code>+7</code>), and share receipts via Android <code>FileProvider</code>.</td></tr>
+        <tr><td>FR-09</td><td>Provider Dispatch</td><td>Enforce strict status state machine: <code>PENDING → CONFIRMED → ON_THE_WAY → IN_PROGRESS → COMPLETED</code> (or <code>CANCELLED</code> from Pending/Confirmed).</td></tr>
+        <tr><td>FR-10</td><td>Maps Unlock</td><td>Enable <em>Open in Google Maps</em> navigation on provider and customer tracking screens strictly when status is Confirmed, On The Way, or In Progress.</td></tr>
+        <tr><td>FR-11</td><td>Profile Isolation</td><td>Display workshop PII (photo, <code>01754359069</code>, Badda address, PIN settings) exclusively for primary contacts; custom providers see their own account card.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.3 Non-Functional Requirements</h3>
+    <table>
+      <thead>
+        <tr><th>Category</th><th>Specification</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Security</td><td>Zero hardcoded secrets; Firestore rules enforce field types, timestamp ceilings, valid status transitions, and <code>allow delete: if false</code> on bookings.</td></tr>
+        <tr><td>Play Policy</td><td>No broad storage/media permissions; uses <code>ActivityResultContracts.PickVisualMedia</code> and runtime-requested <code>ACCESS_FINE_LOCATION</code>/<code>COARSE</code>.</td></tr>
+        <tr><td>Accessibility</td><td>All buttons meet 48dp minimum touch targets; icons declare <code>contentDescription</code>; summary cards merge descendants for TalkBack.</td></tr>
+        <tr><td>Adaptivity</td><td>Supports phones (<code>NavigationBar</code>) and tablets/foldables &gt;=600dp (<code>NavigationRail</code> + centered max-width containers) with Light &amp; Dark M3 themes.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="page-break"></div>
+    <h2 class="part-title">Part 4 — Business Requirements Document (BRD)</h2>
+    <h3>4.1 Business Objectives &amp; Value Proposition</h3>
+    <ul>
+      <li><strong>Transparent Doorstep Pricing:</strong> Eliminate unexpected repair bills by presenting upfront BDT estimates and a clear ৳350 inspection fee policy (waived when the repair is performed).</li>
+      <li><strong>Single Verified Support Identity:</strong> Standardize customer trust around one official hotline/WhatsApp channel (<code>01754359069</code>) and workshop hub (Badda Link Road, Gulshan, Dhaka - 1212).</li>
+      <li><strong>Warranty-Backed Retention:</strong> Issue an automatic 7-day post-service digital warranty invoice to improve customer confidence and repeat referrals via Google Reviews.</li>
+      <li><strong>Multi-Technician Readiness:</strong> Support workshop owner cloud dispatch alongside isolated onboarding for additional service technicians.</li>
+    </ul>
+
+    <h3>4.2 Official Service &amp; Pricing Catalog</h3>
+    <table>
+      <thead>
+        <tr><th>Service ID</th><th>Service Name (EN)</th><th>Service Name (BN)</th><th>Estimate (BDT)</th><th>Duration</th><th>Warranty</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>checkup_diagnosis</td><td>Fridge Issue Checkup</td><td>ফ্রিজ সমস্যা চেকআপ</td><td>৳350</td><td>30 mins</td><td>1 week</td></tr>
+        <tr><td>not_cooling</td><td>Cooling Issue Diagnosis &amp; Fix</td><td>ফ্রিজ ঠাণ্ডা না হওয়া সমাধান</td><td>৳1000–৳1500</td><td>1 hr</td><td>1 week</td></tr>
+        <tr><td>gas_refill</td><td>Refrigerant Gas Refill (R600a / R134a)</td><td>ফ্রিজের গ্যাস রিফিল ও লিক চেক</td><td>৳3500–৳4500</td><td>4–5 hrs</td><td>1 week</td></tr>
+        <tr><td>compressor_repair</td><td>Compressor &amp; Relay Overload Repair</td><td>কম্প্রেসার ও রিলে-ওভারলোড মেরামত</td><td>৳1800–৳5500</td><td>1 hr</td><td>1 week</td></tr>
+        <tr><td>thermostat_pcb</td><td>Thermostat, Sensor &amp; Inverter PCB</td><td>থার্মোস্ট্যাট, সেন্সর ও সার্কিট রিপেয়ার</td><td>৳2000–৳5000</td><td>1 hr 50 mins</td><td>1 week</td></tr>
+        <tr><td>water_leakage</td><td>Drain Block &amp; Water Leakage Fix</td><td>ড্রেইন ব্লক ও পানি পড়া সমাধান</td><td>৳1000–৳1500</td><td>1 hr 50 mins</td><td>1 week</td></tr>
+        <tr><td>door_gasket</td><td>Door Gasket &amp; Seal Replacement</td><td>ডোর রাবার (গ্যাসকেট) পরিবর্তন</td><td>৳3000–৳5000</td><td>2 hrs</td><td>1 week</td></tr>
+        <tr><td>deep_servicing</td><td>Full Deep Fridge &amp; Coil Servicing</td><td>সম্পূর্ণ ফ্রিজ ও কয়েল ক্লিনিং সার্ভিসিং</td><td>৳1000–৳1500</td><td>2 hrs 50 mins</td><td>1 week</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.3 Business Rules &amp; Operational Policies</h3>
+    <table>
+      <thead>
+        <tr><th>Policy Area</th><th>Rule</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Payment Terms</td><td>Pay after work completion via Cash, bKash, or Nagad Send Money.</td></tr>
+        <tr><td>Coverage Zones</td><td>16 Greater Dhaka &amp; Metro zones (20–90 min ETA) plus user-defined custom areas (35–60 min ETA).</td></tr>
+        <tr><td>Booking Windows</td><td>Today, Tomorrow, or Day After across Morning (9–12), Afternoon (12–4), Evening (4–8), or Urgent (90 mins).</td></tr>
+        <tr><td>Modify / Cancel</td><td>Reschedule allowed in Pending state; Cancel allowed in Pending or Confirmed state.</td></tr>
+        <tr><td>Warranty Window</td><td>7 days starting the day after scheduled service date (<code>Day +1</code> through <code>Day +7</code>).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

@@ -1,0 +1,514 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all access unless explicitly matched and authorized
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isPrimaryProvider() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email == 'parvezhj1@gmail.com';
+    }
+
+    function isApprovedCloudProvider() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email is string &&
+             exists(/databases/$(database)/documents/approved_technicians/$(request.auth.token.email)) &&
+             get(/databases/$(database)/documents/approved_technicians/$(request.auth.token.email)).data.active == true;
+    }
+
+    function isServiceProvider() {
+      return isPrimaryProvider() || isApprovedCloudProvider();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLatLng(lat, lng) {
+      return lat is number && lat >= -90 && lat <= 90 &&
+             lng is number && lng >= -180 && lng <= 180;
+    }
+
+    // --- User Profile Validation ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 30 &&
+             data.defaultAddress is string && data.defaultAddress.size() <= 300 &&
+             isValidLatLng(data.defaultLat, data.defaultLng) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Repair Booking Validation ---
+    function isValidApplianceType(val) {
+      return val in ['SINGLE_DOOR', 'DOUBLE_DOOR', 'SIDE_BY_SIDE', 'DEEP_FREEZER', 'COMMERCIAL'];
+    }
+
+    function isValidTimeSlot(val) {
+      return val in ['MORNING', 'AFTERNOON', 'EVENING', 'URGENT'];
+    }
+
+    function isValidBookingStatus(val) {
+      return val in ['PENDING', 'CONFIRMED', 'ON_THE_WAY', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
+    }
+
+    function isValidProviderTransition(prevStatus, nextStatus) {
+      return (prevStatus == 'PENDING' && nextStatus in ['CONFIRMED', 'CANCELLED']) ||
+             (prevStatus == 'CONFIRMED' && nextStatus in ['CONFIRMED', 'ON_THE_WAY', 'IN_PROGRESS', 'CANCELLED']) ||
+             (prevStatus == 'ON_THE_WAY' && nextStatus in ['ON_THE_WAY', 'IN_PROGRESS', 'COMPLETED']) ||
+             (prevStatus == 'IN_PROGRESS' && nextStatus in ['IN_PROGRESS', 'COMPLETED']);
+    }
+
+    function isValidRepairBooking(data, ownerUserId) {
+      return data.userId is string && data.userId == ownerUserId &&
+             data.serviceIds is list && data.serviceIds.size() >= 1 && data.serviceIds.size() <= 10 &&
+             data.serviceIds[0] is string &&
+             data.serviceTitlesEn is string && data.serviceTitlesEn.size() >= 1 && data.serviceTitlesEn.size() <= 300 &&
+             data.serviceTitlesBn is string && data.serviceTitlesBn.size() >= 1 && data.serviceTitlesBn.size() <= 400 &&
+             isValidApplianceType(data.applianceType) &&
+             (!('fridgeBrand' in data) || (data.fridgeBrand is string && data.fridgeBrand.size() <= 60)) &&
+             (!('serviceArea' in data) || (data.serviceArea is string && data.serviceArea.size() <= 120)) &&
+             data.estimatedMinBdt is int && data.estimatedMinBdt >= 0 && data.estimatedMinBdt <= 100000 &&
+             data.estimatedMaxBdt is int && data.estimatedMaxBdt >= data.estimatedMinBdt && data.estimatedMaxBdt <= 100000 &&
+             (!('finalBillBdt' in data) || (data.finalBillBdt is int && data.finalBillBdt >= 0 && data.finalBillBdt <= 100000)) &&
+             (!('serviceItemBillsBdt' in data) || (data.serviceItemBillsBdt is map && data.serviceItemBillsBdt.size() <= 10 && data.serviceItemBillsBdt.keys().hasOnly(data.serviceIds))) &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 6 && data.phoneNumber.size() <= 30 &&
+             data.addressLine is string && data.addressLine.size() >= 3 && data.addressLine.size() <= 300 &&
+             data.landmarkNote is string && data.landmarkNote.size() <= 250 &&
+             isValidLatLng(data.customerLat, data.customerLng) &&
+             data.preferredDate is string && data.preferredDate.size() >= 4 && data.preferredDate.size() <= 40 &&
+             isValidTimeSlot(data.timeSlot) &&
+             data.issueNotes is string && data.issueNotes.size() <= 500 &&
+             isValidBookingStatus(data.status) &&
+              data.technicianName is string && data.technicianName.size() >= 1 && data.technicianName.size() <= 100 &&
+              data.technicianPhone is string && data.technicianPhone.size() >= 6 && data.technicianPhone.size() <= 30 &&
+              (!('technicianPhotoUrl' in data) || (data.technicianPhotoUrl is string && data.technicianPhotoUrl.size() <= 40000)) &&
+              isValidLatLng(data.technicianLat, data.technicianLng) &&
+              data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 600 &&
+              (!('assignedTechnicianKey' in data) || (data.assignedTechnicianKey is string && data.assignedTechnicianKey.size() <= 150)) &&
+              (!('receivedAtMillis' in data) || (data.receivedAtMillis is int && data.receivedAtMillis >= 0)) &&
+              (!('completedAtMillis' in data) || (data.completedAtMillis is int && data.completedAtMillis >= 0)) &&
+              data.createdAt is timestamp && data.createdAt <= request.time &&
+              data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidClaimTransitionForBooking(prevData, nextData) {
+      return isValidProviderTransition(prevData.status, nextData.status) &&
+             nextData.diff(prevData).affectedKeys().hasOnly([
+               'status', 'technicianName', 'technicianPhone', 'technicianPhotoUrl',
+               'technicianLat', 'technicianLng', 'etaMinutes',
+               'assignedTechnicianKey', 'receivedAtMillis', 'completedAtMillis', 'updatedAt'
+             ]) &&
+             (
+               (
+                 isPrimaryProvider() &&
+                 (
+                   prevData.status == 'PENDING' ||
+                   !('assignedTechnicianKey' in prevData) ||
+                   prevData.assignedTechnicianKey == '' ||
+                   !('assignedTechnicianKey' in nextData) ||
+                   nextData.assignedTechnicianKey == prevData.assignedTechnicianKey
+                 )
+               ) ||
+               (
+                 isApprovedCloudProvider() &&
+                 (
+                   (
+                     prevData.status == 'PENDING' &&
+                     nextData.status == 'CONFIRMED' &&
+                     (!('assignedTechnicianKey' in prevData) || prevData.assignedTechnicianKey == '') &&
+                     ('assignedTechnicianKey' in nextData) &&
+                     nextData.assignedTechnicianKey == request.auth.token.email
+                   ) ||
+                   (
+                     prevData.status != 'PENDING' &&
+                     ('assignedTechnicianKey' in prevData) &&
+                     prevData.assignedTechnicianKey == request.auth.token.email &&
+                     ('assignedTechnicianKey' in nextData) &&
+                     nextData.assignedTechnicianKey == prevData.assignedTechnicianKey
+                   )
+                 )
+               )
+             );
+    }
+
+    function isValidBillAmount(val) {
+      return val is int && val >= 1 && val <= 100000;
+    }
+
+    function isValidBillEntry(bills, serviceIds, idx) {
+      return idx >= serviceIds.size() ||
+             isValidBillAmount(bills.get(serviceIds[idx], 1));
+    }
+
+    function isValidServiceItemBillsMap(bills, serviceIds) {
+      return bills is map &&
+             bills.size() <= 10 &&
+             bills.keys().hasOnly(serviceIds) &&
+             (bills.size() == 0 || (
+               isValidBillEntry(bills, serviceIds, 0) &&
+               isValidBillEntry(bills, serviceIds, 1) &&
+               isValidBillEntry(bills, serviceIds, 2) &&
+               isValidBillEntry(bills, serviceIds, 3) &&
+               isValidBillEntry(bills, serviceIds, 4) &&
+               isValidBillEntry(bills, serviceIds, 5) &&
+               isValidBillEntry(bills, serviceIds, 6) &&
+               isValidBillEntry(bills, serviceIds, 7) &&
+               isValidBillEntry(bills, serviceIds, 8) &&
+               isValidBillEntry(bills, serviceIds, 9)
+             ));
+    }
+
+    function isValidPrimaryBookingEdit(prevData, nextData) {
+      return isPrimaryProvider() &&
+             prevData.status != 'CANCELLED' &&
+             nextData.status == prevData.status &&
+             nextData.updatedAt is timestamp &&
+             nextData.updatedAt <= request.time &&
+             (
+               (
+                 nextData.diff(prevData).affectedKeys().hasOnly(['finalBillBdt', 'serviceItemBillsBdt', 'updatedAt']) &&
+                 ('finalBillBdt' in nextData) &&
+                 nextData.finalBillBdt is int &&
+                 nextData.finalBillBdt >= 0 &&
+                 nextData.finalBillBdt <= 100000 &&
+                 (!('serviceItemBillsBdt' in nextData) || isValidServiceItemBillsMap(nextData.serviceItemBillsBdt, prevData.serviceIds))
+               ) ||
+               (
+                 nextData.diff(prevData).affectedKeys().hasOnly([
+                   'serviceIds', 'serviceTitlesEn', 'serviceTitlesBn',
+                   'estimatedMinBdt', 'estimatedMaxBdt',
+                   'serviceItemBillsBdt', 'finalBillBdt', 'updatedAt'
+                 ]) &&
+                 nextData.diff(prevData).affectedKeys().hasAny([
+                   'serviceIds', 'serviceTitlesEn', 'serviceTitlesBn',
+                   'estimatedMinBdt', 'estimatedMaxBdt'
+                 ]) &&
+                 nextData.serviceIds is list && nextData.serviceIds.size() >= 1 && nextData.serviceIds.size() <= 10 &&
+                 nextData.serviceIds[0] is string &&
+                 nextData.serviceTitlesEn is string && nextData.serviceTitlesEn.size() >= 1 && nextData.serviceTitlesEn.size() <= 300 &&
+                 nextData.serviceTitlesBn is string && nextData.serviceTitlesBn.size() >= 1 && nextData.serviceTitlesBn.size() <= 400 &&
+                 nextData.estimatedMinBdt is int && nextData.estimatedMinBdt >= 0 && nextData.estimatedMinBdt <= 100000 &&
+                 nextData.estimatedMaxBdt is int && nextData.estimatedMaxBdt >= nextData.estimatedMinBdt && nextData.estimatedMaxBdt <= 100000 &&
+                 (!('finalBillBdt' in nextData) || (nextData.finalBillBdt is int && nextData.finalBillBdt >= 0 && nextData.finalBillBdt <= 100000)) &&
+                 (!('serviceItemBillsBdt' in nextData) || (
+                   nextData.serviceItemBillsBdt is map &&
+                   nextData.serviceItemBillsBdt.size() <= 10 &&
+                   nextData.serviceItemBillsBdt.keys().hasOnly(nextData.serviceIds)
+                 ))
+               ) ||
+               (
+                 nextData.diff(prevData).affectedKeys().hasOnly(['preferredDate', 'timeSlot', 'updatedAt']) &&
+                 nextData.preferredDate is string && nextData.preferredDate.size() >= 4 && nextData.preferredDate.size() <= 40 &&
+                 isValidTimeSlot(nextData.timeSlot)
+               )
+             );
+    }
+
+    function isValidCustomerBookingUpdate(prevData, nextData, ownerUserId) {
+      return isOwner(ownerUserId) &&
+             !(prevData.status in ['COMPLETED', 'CANCELLED']) &&
+             nextData.updatedAt is timestamp &&
+             nextData.updatedAt <= request.time &&
+             (
+               (
+                 prevData.status in ['PENDING', 'CONFIRMED'] &&
+                 nextData.status == 'CANCELLED' &&
+                 nextData.diff(prevData).affectedKeys().hasOnly(['status', 'updatedAt'])
+               ) ||
+               (
+                 prevData.status == 'PENDING' &&
+                 nextData.status == 'PENDING' &&
+                 nextData.diff(prevData).affectedKeys().hasOnly([
+                   'preferredDate', 'timeSlot', 'phoneNumber', 'landmarkNote', 'issueNotes', 'updatedAt'
+                 ]) &&
+                 nextData.preferredDate is string && nextData.preferredDate.size() >= 4 && nextData.preferredDate.size() <= 40 &&
+                 isValidTimeSlot(nextData.timeSlot) &&
+                 nextData.phoneNumber is string && nextData.phoneNumber.size() >= 6 && nextData.phoneNumber.size() <= 30 &&
+                 nextData.landmarkNote is string && nextData.landmarkNote.size() <= 250 &&
+                 nextData.issueNotes is string && nextData.issueNotes.size() <= 500
+               )
+             );
+    }
+
+    function isValidProviderMutableFields(data) {
+      return isValidBookingStatus(data.status) &&
+             data.technicianName is string && data.technicianName.size() >= 1 && data.technicianName.size() <= 100 &&
+             data.technicianPhone is string && data.technicianPhone.size() >= 6 && data.technicianPhone.size() <= 30 &&
+             (!('technicianPhotoUrl' in data) || (data.technicianPhotoUrl is string && data.technicianPhotoUrl.size() <= 40000)) &&
+             isValidLatLng(data.technicianLat, data.technicianLng) &&
+             data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 600 &&
+             (!('assignedTechnicianKey' in data) || (data.assignedTechnicianKey is string && data.assignedTechnicianKey.size() <= 150)) &&
+             (!('receivedAtMillis' in data) || (data.receivedAtMillis is int && data.receivedAtMillis >= 0)) &&
+             (!('completedAtMillis' in data) || (data.completedAtMillis is int && data.completedAtMillis >= 0)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Owner-Approved Service Technicians ---
+    function isValidApprovedTechnician(data, contactId) {
+      return data.contactKey is string && data.contactKey == contactId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.rawContact is string && data.rawContact.size() >= 6 && data.rawContact.size() <= 150 &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 30)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 40000)) &&
+             data.grantedBy is string && data.grantedBy == request.auth.token.email &&
+             data.active is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /approved_technicians/{contactId} {
+      allow get: if isPrimaryProvider() ||
+                    (isSignedIn() &&
+                     request.auth.token.email_verified == true &&
+                     contactId == request.auth.token.email);
+      allow list: if isPrimaryProvider();
+
+      allow create: if isPrimaryProvider() &&
+                       contactId.size() >= 6 && contactId.size() <= 150 &&
+                       incoming().keys().hasAll([
+                         'contactKey', 'displayName', 'rawContact', 'grantedBy', 'active', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'contactKey', 'displayName', 'rawContact', 'phoneNumber', 'photoUrl', 'grantedBy', 'active', 'updatedAt'
+                       ]) &&
+                       isValidApprovedTechnician(incoming(), contactId);
+
+      allow update: if isPrimaryProvider() &&
+                       contactId.size() >= 6 && contactId.size() <= 150 &&
+                       incoming().keys().hasAll([
+                         'contactKey', 'displayName', 'rawContact', 'grantedBy', 'active', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'contactKey', 'displayName', 'rawContact', 'phoneNumber', 'photoUrl', 'grantedBy', 'active', 'updatedAt'
+                       ]) &&
+                       isValidApprovedTechnician(incoming(), contactId);
+
+      allow delete: if isPrimaryProvider();
+    }
+
+    // --- Customer-Visible Approved Technician Directory ---
+    function isValidTechnicianDirectory(data, contactId) {
+      return data.contactKey is string && data.contactKey == contactId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 30 &&
+             data.rawContact is string && data.rawContact.size() >= 6 && data.rawContact.size() <= 150 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 40000)) &&
+             data.active is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /technician_directory/{contactId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isPrimaryProvider() &&
+                       contactId.size() >= 6 && contactId.size() <= 150 &&
+                       incoming().keys().hasAll([
+                         'contactKey', 'displayName', 'phoneNumber', 'rawContact', 'active', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'contactKey', 'displayName', 'phoneNumber', 'rawContact', 'photoUrl', 'active', 'updatedAt'
+                       ]) &&
+                       isValidTechnicianDirectory(incoming(), contactId);
+
+      allow update: if isPrimaryProvider() &&
+                       contactId.size() >= 6 && contactId.size() <= 150 &&
+                       incoming().keys().hasAll([
+                         'contactKey', 'displayName', 'phoneNumber', 'rawContact', 'active', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'contactKey', 'displayName', 'phoneNumber', 'rawContact', 'photoUrl', 'active', 'updatedAt'
+                       ]) &&
+                       isValidTechnicianDirectory(incoming(), contactId);
+
+      allow delete: if isPrimaryProvider();
+    }
+
+    // --- CollectionGroup: Primary Admin cross-customer full oversight queue ---
+    match /{path=**}/bookings/{bookingId} {
+      allow read: if isPrimaryProvider();
+    }
+
+    // --- Scoped Dispatch Orders Queue (Index-free Broadcast Pending + Exclusive Claimed Orders) ---
+    match /dispatch_orders/{bookingId} {
+      allow get: if isValidId(bookingId) && (
+        isOwner(existing().userId) ||
+        isPrimaryProvider() ||
+        (
+          isApprovedCloudProvider() &&
+          (
+            (existing().status == 'PENDING' && (!('assignedTechnicianKey' in existing()) || existing().assignedTechnicianKey == '')) ||
+            (('assignedTechnicianKey' in existing()) && existing().assignedTechnicianKey == request.auth.token.email)
+          )
+        )
+      );
+      allow list: if isPrimaryProvider() ||
+                     (
+                       isApprovedCloudProvider() &&
+                       (
+                         existing().status == 'PENDING' ||
+                         (('assignedTechnicianKey' in existing()) && existing().assignedTechnicianKey == request.auth.token.email)
+                       )
+                     );
+
+      allow create: if isValidId(bookingId) &&
+                       isOwner(incoming().userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'serviceIds', 'serviceTitlesEn', 'serviceTitlesBn',
+                         'applianceType', 'estimatedMinBdt', 'estimatedMaxBdt',
+                         'customerName', 'phoneNumber', 'addressLine', 'landmarkNote',
+                         'customerLat', 'customerLng', 'preferredDate', 'timeSlot',
+                         'issueNotes', 'status', 'technicianName', 'technicianPhone',
+                         'technicianLat', 'technicianLng', 'etaMinutes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'serviceIds', 'serviceTitlesEn', 'serviceTitlesBn',
+                           'applianceType', 'fridgeBrand', 'serviceArea',
+                           'estimatedMinBdt', 'estimatedMaxBdt', 'finalBillBdt', 'serviceItemBillsBdt',
+                           'customerName', 'phoneNumber', 'addressLine', 'landmarkNote',
+                           'customerLat', 'customerLng', 'preferredDate', 'timeSlot',
+                           'issueNotes', 'status', 'technicianName', 'technicianPhone', 'technicianPhotoUrl',
+                           'technicianLat', 'technicianLng', 'etaMinutes',
+                           'assignedTechnicianKey', 'receivedAtMillis', 'completedAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().status == 'PENDING' &&
+                         (!('finalBillBdt' in incoming()) || incoming().finalBillBdt == 0) &&
+                         (!('serviceItemBillsBdt' in incoming()) || (incoming().serviceItemBillsBdt is map && incoming().serviceItemBillsBdt.size() == 0)) &&
+                         (!('assignedTechnicianKey' in incoming()) || incoming().assignedTechnicianKey == '') &&
+                         (!('receivedAtMillis' in incoming()) || incoming().receivedAtMillis == 0) &&
+                         (!('completedAtMillis' in incoming()) || incoming().completedAtMillis == 0) &&
+                         isValidRepairBooking(incoming(), incoming().userId);
+
+      allow update: if isValidPrimaryBookingEdit(resource.data, request.resource.data);
+
+      allow update: if isValidCustomerBookingUpdate(resource.data, request.resource.data, resource.data.userId);
+
+      allow update: if !(resource.data.status in ['COMPLETED', 'CANCELLED']) &&
+                       isValidClaimTransitionForBooking(resource.data, request.resource.data) &&
+                       isValidProviderMutableFields(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'phoneNumber',
+                         'defaultAddress', 'defaultLat', 'defaultLng',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'phoneNumber',
+                         'defaultAddress', 'defaultLat', 'defaultLng',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'phoneNumber',
+                         'defaultAddress', 'defaultLat', 'defaultLng', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // --- Subcollection: /users/{userId}/bookings/{bookingId} ---
+      match /bookings/{bookingId} {
+        allow get: if isValidId(userId) &&
+                      isValidId(bookingId) &&
+                      (
+                        isOwner(userId) ||
+                        isPrimaryProvider() ||
+                        (
+                          isApprovedCloudProvider() &&
+                          (
+                            (existing().status == 'PENDING' && (!('assignedTechnicianKey' in existing()) || existing().assignedTechnicianKey == '')) ||
+                            (('assignedTechnicianKey' in existing()) && existing().assignedTechnicianKey == request.auth.token.email)
+                          )
+                        )
+                      );
+        allow list: if isValidId(userId) && (isOwner(userId) || isPrimaryProvider());
+
+        allow create: if isValidId(userId) &&
+                         isValidId(bookingId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'serviceIds', 'serviceTitlesEn', 'serviceTitlesBn',
+                           'applianceType', 'estimatedMinBdt', 'estimatedMaxBdt',
+                           'customerName', 'phoneNumber', 'addressLine', 'landmarkNote',
+                           'customerLat', 'customerLng', 'preferredDate', 'timeSlot',
+                           'issueNotes', 'status', 'technicianName', 'technicianPhone',
+                           'technicianLat', 'technicianLng', 'etaMinutes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'serviceIds', 'serviceTitlesEn', 'serviceTitlesBn',
+                           'applianceType', 'fridgeBrand', 'serviceArea',
+                           'estimatedMinBdt', 'estimatedMaxBdt', 'finalBillBdt', 'serviceItemBillsBdt',
+                           'customerName', 'phoneNumber', 'addressLine', 'landmarkNote',
+                           'customerLat', 'customerLng', 'preferredDate', 'timeSlot',
+                           'issueNotes', 'status', 'technicianName', 'technicianPhone', 'technicianPhotoUrl',
+                           'technicianLat', 'technicianLng', 'etaMinutes',
+                           'assignedTechnicianKey', 'receivedAtMillis', 'completedAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().status == 'PENDING' &&
+                         (!('finalBillBdt' in incoming()) || incoming().finalBillBdt == 0) &&
+                         (!('serviceItemBillsBdt' in incoming()) || (incoming().serviceItemBillsBdt is map && incoming().serviceItemBillsBdt.size() == 0)) &&
+                         (!('assignedTechnicianKey' in incoming()) || incoming().assignedTechnicianKey == '') &&
+                         (!('receivedAtMillis' in incoming()) || incoming().receivedAtMillis == 0) &&
+                         (!('completedAtMillis' in incoming()) || incoming().completedAtMillis == 0) &&
+                         isValidRepairBooking(incoming(), userId);
+
+        allow update: if isValidPrimaryBookingEdit(resource.data, request.resource.data);
+
+        allow update: if isValidCustomerBookingUpdate(resource.data, request.resource.data, userId);
+
+        allow update: if !(resource.data.status in ['COMPLETED', 'CANCELLED']) &&
+                         isValidClaimTransitionForBooking(resource.data, request.resource.data) &&
+                         isValidProviderMutableFields(request.resource.data);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

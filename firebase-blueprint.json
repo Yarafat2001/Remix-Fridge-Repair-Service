@@ -1,0 +1,368 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer profile and saved default service address for Parvez Refrigeration.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the customer."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Customer display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Customer Google email address."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Customer contact phone number."
+        },
+        "defaultAddress": {
+          "type": "string",
+          "description": "Saved default service address text."
+        },
+        "defaultLat": {
+          "type": "number",
+          "description": "Saved default latitude from Google Maps pin."
+        },
+        "defaultLng": {
+          "type": "number",
+          "description": "Saved default longitude from Google Maps pin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "phoneNumber",
+        "defaultAddress",
+        "defaultLat",
+        "defaultLng",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RepairBooking": {
+      "title": "RepairBooking",
+      "description": "Customer refrigerator repair booking with Google Maps coordinates, estimated BDT pricing, live technician tracking state, and provider dispatch lifecycle.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the booking owner."
+        },
+        "serviceIds": {
+          "type": "array",
+          "description": "Selected repair service identifiers (1 to 10 items)."
+        },
+        "serviceTitlesEn": {
+          "type": "string",
+          "description": "Comma-separated English titles of selected services."
+        },
+        "serviceTitlesBn": {
+          "type": "string",
+          "description": "Comma-separated Bengali titles of selected services."
+        },
+        "applianceType": {
+          "type": "string",
+          "enum": [
+            "SINGLE_DOOR",
+            "DOUBLE_DOOR",
+            "SIDE_BY_SIDE",
+            "DEEP_FREEZER",
+            "COMMERCIAL"
+          ],
+          "description": "Type of refrigerator or freezer."
+        },
+        "fridgeBrand": {
+          "type": "string",
+          "description": "Refrigerator brand name (e.g., Walton, Samsung, LG)."
+        },
+        "serviceArea": {
+          "type": "string",
+          "description": "Selected or custom service area / neighborhood name (e.g., Gulshan / Banani, Banasree)."
+        },
+        "estimatedMinBdt": {
+          "type": "integer",
+          "description": "Minimum estimated repair charge in BDT."
+        },
+        "estimatedMaxBdt": {
+          "type": "integer",
+          "description": "Maximum estimated repair charge in BDT."
+        },
+        "finalBillBdt": {
+          "type": "integer",
+          "description": "Exact final repair bill amount in BDT set or edited exclusively by primary technician Parvez Hossain (0 when not yet finalized)."
+        },
+        "serviceItemBillsBdt": {
+          "type": "object",
+          "description": "Per-service exact BDT charges keyed by serviceId, set or edited exclusively by primary technician Parvez Hossain."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer name for the technician visit."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Customer phone number for technician arrival call."
+        },
+        "addressLine": {
+          "type": "string",
+          "description": "Customer service address text."
+        },
+        "landmarkNote": {
+          "type": "string",
+          "description": "House, floor, flat, or nearby landmark instructions."
+        },
+        "customerLat": {
+          "type": "number",
+          "description": "Customer pinned latitude on Google Maps."
+        },
+        "customerLng": {
+          "type": "number",
+          "description": "Customer pinned longitude on Google Maps."
+        },
+        "preferredDate": {
+          "type": "string",
+          "description": "Requested service date (YYYY-MM-DD or display key)."
+        },
+        "timeSlot": {
+          "type": "string",
+          "enum": [
+            "MORNING",
+            "AFTERNOON",
+            "EVENING",
+            "URGENT"
+          ],
+          "description": "Requested visit time window."
+        },
+        "issueNotes": {
+          "type": "string",
+          "description": "Optional customer description of the fridge fault."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "CONFIRMED",
+            "ON_THE_WAY",
+            "IN_PROGRESS",
+            "COMPLETED",
+            "CANCELLED"
+          ],
+          "description": "Current booking lifecycle status managed via customer booking/cancel and authorized service provider progression."
+        },
+        "technicianName": {
+          "type": "string",
+          "description": "Assigned technician name."
+        },
+        "technicianPhone": {
+          "type": "string",
+          "description": "Assigned technician contact phone."
+        },
+        "technicianPhotoUrl": {
+          "type": "string",
+          "description": "Optional photo URL or compact JPEG data URL of the confirming technician."
+        },
+        "technicianLat": {
+          "type": "number",
+          "description": "Technician current latitude for live tracking map (updatable by authorized service provider)."
+        },
+        "technicianLng": {
+          "type": "number",
+          "description": "Technician current longitude for live tracking map (updatable by authorized service provider)."
+        },
+        "etaMinutes": {
+          "type": "integer",
+          "description": "Estimated arrival time in minutes (updatable by authorized service provider)."
+        },
+        "assignedTechnicianKey": {
+          "type": "string",
+          "description": "Normalized email or phone key of the technician who received/claimed the booking (empty while PENDING)."
+        },
+        "receivedAtMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds when a technician received/confirmed the booking."
+        },
+        "completedAtMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds when the repair work was marked completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when booking was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when booking was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "serviceIds",
+        "serviceTitlesEn",
+        "serviceTitlesBn",
+        "applianceType",
+        "estimatedMinBdt",
+        "estimatedMaxBdt",
+        "customerName",
+        "phoneNumber",
+        "addressLine",
+        "landmarkNote",
+        "customerLat",
+        "customerLng",
+        "preferredDate",
+        "timeSlot",
+        "issueNotes",
+        "status",
+        "technicianName",
+        "technicianPhone",
+        "technicianLat",
+        "technicianLng",
+        "etaMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApprovedTechnician": {
+      "title": "ApprovedTechnician",
+      "description": "Workshop owner-approved service technician access record authorizing a technician phone or email.",
+      "type": "object",
+      "properties": {
+        "contactKey": {
+          "type": "string",
+          "description": "Normalized email or phone key matching document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Technician display name."
+        },
+        "rawContact": {
+          "type": "string",
+          "description": "Original phone number or email entered by owner."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Optional customer-facing mobile/WhatsApp number for the approved technician."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional technician avatar photo URL or compact JPEG data URL."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "Primary workshop owner email that granted access."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether technician access is currently active."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was created or updated."
+        }
+      },
+      "required": [
+        "contactKey",
+        "displayName",
+        "rawContact",
+        "grantedBy",
+        "active",
+        "updatedAt"
+      ]
+    },
+    "TechnicianDirectory": {
+      "title": "TechnicianDirectory",
+      "description": "Customer-visible directory entry for owner-approved service technicians shown under Add - Technician.",
+      "type": "object",
+      "properties": {
+        "contactKey": {
+          "type": "string",
+          "description": "Normalized email or phone key matching document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Technician display name shown to customers."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Mobile/WhatsApp number for customer calls and chats."
+        },
+        "rawContact": {
+          "type": "string",
+          "description": "Original contact string entered by the workshop owner."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional technician avatar photo URL or compact JPEG data URL."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the technician is currently active."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when entry was created or updated."
+        }
+      },
+      "required": [
+        "contactKey",
+        "displayName",
+        "phoneNumber",
+        "rawContact",
+        "active",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private customer profile and default address settings isolated per authenticated UID."
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": {
+        "$ref": "#/entities/RepairBooking"
+      },
+      "description": "Customer repair bookings scoped under owner UID; readable across customers via collectionGroup('bookings') and status-updatable by verified service provider (parvezhj1@gmail.com or owner-approved technician)."
+    },
+    "/approved_technicians/{contactId}": {
+      "schema": {
+        "$ref": "#/entities/ApprovedTechnician"
+      },
+      "description": "Owner-managed technician access registry. Writable/listable only by parvezhj1@gmail.com; readable individually by the matching verified user."
+    },
+    "/technician_directory/{contactId}": {
+      "schema": {
+        "$ref": "#/entities/TechnicianDirectory"
+      },
+      "description": "Customer-readable directory of owner-approved technicians. Writable/deletable only by parvezhj1@gmail.com; readable by authenticated customers and providers."
+    },
+    "/dispatch_orders/{bookingId}": {
+      "schema": {
+        "$ref": "#/entities/RepairBooking"
+      },
+      "description": "Scoped dispatch mirror of customer repair bookings. Pending bookings are broadcast to all approved technicians; once claimed, only the claiming technician and primary owner parvezhj1@gmail.com can read or manage the order."
+    }
+  }
+}
